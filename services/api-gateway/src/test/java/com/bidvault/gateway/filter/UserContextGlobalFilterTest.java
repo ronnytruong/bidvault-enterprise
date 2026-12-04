@@ -1,15 +1,14 @@
 package com.bidvault.gateway.filter;
 
-import com.bidvault.common.web.HeaderConstants;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.bidvault.common.web.constant.HeaderConstants;
+import com.bidvault.common.web.exception.BidVaultException;
+import com.bidvault.common.web.exception.CommonErrorCode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
-import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.security.core.context.ReactiveSecurityContextHolder;
@@ -31,11 +30,9 @@ class UserContextGlobalFilterTest {
     @Mock
     private ReactiveStringRedisTemplate redisTemplate;
 
-    private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
-
     @Test
     void stripsSpoofedHeadersAndInjectsVerifiedJwtIdentity() {
-        UserContextGlobalFilter filter = new UserContextGlobalFilter(redisTemplate, objectMapper);
+        UserContextGlobalFilter filter = new UserContextGlobalFilter(redisTemplate);
         when(redisTemplate.hasKey("auth:blocked:real-user-id")).thenReturn(Mono.just(false));
 
         Jwt jwt = Jwt.withTokenValue("tok")
@@ -74,8 +71,8 @@ class UserContextGlobalFilterTest {
     }
 
     @Test
-    void rejectsBlockedUserFromRedisWithForbidden() {
-        UserContextGlobalFilter filter = new UserContextGlobalFilter(redisTemplate, objectMapper);
+    void rejectsBlockedUserFromRedisWithBidVaultException() {
+        UserContextGlobalFilter filter = new UserContextGlobalFilter(redisTemplate);
         when(redisTemplate.hasKey("auth:blocked:banned-user")).thenReturn(Mono.just(true));
 
         Jwt jwt = Jwt.withTokenValue("tok")
@@ -94,14 +91,14 @@ class UserContextGlobalFilterTest {
 
         StepVerifier.create(filter.filter(exchange, chain)
                         .contextWrite(ReactiveSecurityContextHolder.withAuthentication(auth)))
-                .verifyComplete();
-
-        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+                .expectErrorMatches(ex -> ex instanceof BidVaultException bve
+                        && bve.getErrorDescriptor() == CommonErrorCode.ACCOUNT_BLOCKED)
+                .verify();
     }
 
     @Test
     void stripsSpoofedHeadersOnAnonymousPublicRequests() {
-        UserContextGlobalFilter filter = new UserContextGlobalFilter(redisTemplate, objectMapper);
+        UserContextGlobalFilter filter = new UserContextGlobalFilter(redisTemplate);
 
         MockServerWebExchange exchange = MockServerWebExchange.from(
                 MockServerHttpRequest.get("/api/v1/auctions/1")

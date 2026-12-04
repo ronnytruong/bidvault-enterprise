@@ -1,10 +1,10 @@
 package com.bidvault.identity.service;
 
-import com.bidvault.common.web.UserRole;
-import com.bidvault.identity.domain.RsaSigningKeyEntity;
-import com.bidvault.identity.domain.RsaSigningKeyRepository;
-import com.bidvault.identity.domain.UserEntity;
-import com.bidvault.identity.domain.UserStatus;
+import com.bidvault.common.web.model.UserRole;
+import com.bidvault.identity.model.entity.RsaSigningKeyEntity;
+import com.bidvault.identity.model.entity.UserEntity;
+import com.bidvault.identity.model.entity.UserStatus;
+import com.bidvault.identity.repository.RsaSigningKeyRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

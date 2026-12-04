@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: api-gateway
+  messages:
+    basename: common-messages
+    encoding: UTF-8
   threads:
     virtual:
       enabled: true

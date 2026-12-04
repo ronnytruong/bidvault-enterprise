@@ -1,6 +1,8 @@
 package com.bidvault.gateway.config;
 
-import com.bidvault.common.web.HeaderConstants;
+import com.bidvault.common.web.constant.HeaderConstants;
+import com.bidvault.common.web.exception.CommonErrorCode;
+import com.bidvault.gateway.exception.GatewayExceptionHandler;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +26,10 @@ import java.util.List;
 public class GatewaySecurityConfig {
 
     @Bean
-    public SecurityWebFilterChain springSecurityFilterChain(ServerHttpSecurity http) {
+    public SecurityWebFilterChain springSecurityFilterChain(
+            ServerHttpSecurity http,
+            GatewayExceptionHandler gatewayExceptionHandler
+    ) {
         return http
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
@@ -39,7 +44,17 @@ public class GatewaySecurityConfig {
                         .pathMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .anyExchange().authenticated()
                 )
-                .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter())))
+                .exceptionHandling(eh -> eh
+                        .authenticationEntryPoint((exchange, ex) ->
+                                gatewayExceptionHandler.writeError(exchange, CommonErrorCode.UNAUTHORIZED))
+                        .accessDeniedHandler((exchange, ex) ->
+                                gatewayExceptionHandler.writeError(exchange, CommonErrorCode.FORBIDDEN))
+                )
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .authenticationEntryPoint((exchange, ex) ->
+                                gatewayExceptionHandler.writeError(exchange, CommonErrorCode.UNAUTHORIZED))
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtConverter()))
+                )
                 .build();
     }
 

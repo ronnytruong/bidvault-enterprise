@@ -1,5 +1,7 @@
 package com.bidvault.identity.service;
 
+import com.bidvault.common.web.exception.BidVaultException;
+import com.bidvault.identity.exception.IdentityErrorCode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -8,7 +10,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.redis.core.SetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
-import org.springframework.http.HttpStatus;
 
 import java.time.Duration;
 import java.util.HashMap;
@@ -21,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
@@ -82,13 +82,12 @@ class RefreshTokenServiceTest {
         assertThat(rotated.userId()).isEqualTo(userId);
         assertThat(rotated.newRefreshToken()).isNotBlank().isNotEqualTo(firstToken);
 
-        // Reusing the already rotated firstToken must fail and invalidate the family (including rotated token)
         assertThatThrownBy(() -> service.rotateRefreshToken(firstToken, "fp-device-1"))
-                .isInstanceOf(IdentityException.class)
-                .satisfies(ex -> assertThat(((IdentityException) ex).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
+                .isInstanceOf(BidVaultException.class)
+                .satisfies(ex -> assertThat(((BidVaultException) ex).getErrorDescriptor()).isEqualTo(IdentityErrorCode.REFRESH_TOKEN_REUSED));
 
         assertThatThrownBy(() -> service.rotateRefreshToken(rotated.newRefreshToken(), "fp-device-1"))
-                .isInstanceOf(IdentityException.class);
+                .isInstanceOf(BidVaultException.class);
     }
 
     @Test
@@ -97,7 +96,7 @@ class RefreshTokenServiceTest {
         String token = service.issueRefreshToken(userId, "fp-original");
 
         assertThatThrownBy(() -> service.rotateRefreshToken(token, "fp-attacker"))
-                .isInstanceOf(IdentityException.class)
-                .satisfies(ex -> assertThat(((IdentityException) ex).getStatus()).isEqualTo(HttpStatus.UNAUTHORIZED));
+                .isInstanceOf(BidVaultException.class)
+                .satisfies(ex -> assertThat(((BidVaultException) ex).getErrorDescriptor()).isEqualTo(IdentityErrorCode.DEVICE_MISMATCH));
     }
 }

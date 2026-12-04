@@ -1,6 +1,6 @@
 package com.bidvault.gateway;
 
-import com.bidvault.common.web.HeaderConstants;
+import com.bidvault.common.web.constant.HeaderConstants;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
@@ -115,14 +115,12 @@ class ApiGatewayIntegrationTest {
 
     @Test
     void enforcesAuthFingerprintAntiSpoofingAndRateLimiting() throws Exception {
-        // 1. /api/v1/time works directly on Gateway
         webTestClient.get().uri("/api/v1/time")
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody(Map.class)
                 .value(body -> assertThat(body).containsKey("serverTimeMs"));
 
-        // 2. Unauthenticated POST bid -> 401
         webTestClient.post().uri("/api/v1/auctions/a1/bids")
                 .header(HeaderConstants.DEVICE_FINGERPRINT, "fp-1")
                 .exchange()
@@ -131,13 +129,16 @@ class ApiGatewayIntegrationTest {
         String userId = UUID.randomUUID().toString();
         String jwt = issueSignedJwt(userId, "BIDDER");
 
-        // 3. Authenticated POST bid missing X-Device-Fingerprint -> 400
         webTestClient.post().uri("/api/v1/auctions/a1/bids")
-                .headers(h -> h.setBearerAuth(jwt))
+                .headers(h -> {
+                    h.setBearerAuth(jwt);
+                    h.set("Accept-Language", "vi");
+                })
                 .exchange()
-                .expectStatus().isBadRequest();
+                .expectStatus().isBadRequest()
+                .expectBody()
+                .jsonPath("$.errorCode").isEqualTo("AUTH_001");
 
-        // 4. Spoofed X-User-Id / X-User-Role are stripped and replaced with JWT claims
         webTestClient.post().uri("/api/v1/auctions/a1/bids")
                 .headers(h -> {
                     h.setBearerAuth(jwt);
@@ -151,7 +152,6 @@ class ApiGatewayIntegrationTest {
                 .jsonPath("$.userId").isEqualTo(userId)
                 .jsonPath("$.role").isEqualTo("BIDDER");
 
-        // 5. Bursting > 10 requests to /bids triggers 429 Too Many Requests
         boolean hit429 = false;
         for (int i = 0; i < 15; i++) {
             HttpStatus status = HttpStatus.resolve(webTestClient.post().uri("/api/v1/auctions/a1/bids")
@@ -170,14 +170,15 @@ class ApiGatewayIntegrationTest {
         }
         assertThat(hit429).isTrue();
 
-        // 6. Blocked user in Redis -> 403 Forbidden (independent of /bids rate-limiter bucket)
         String blockedUserId = UUID.randomUUID().toString();
         String blockedJwt = issueSignedJwt(blockedUserId, "BIDDER");
         redisTemplate.opsForValue().set("auth:blocked:" + blockedUserId, "1").block();
         webTestClient.get().uri("/api/v1/wallets/me")
                 .headers(h -> h.setBearerAuth(blockedJwt))
                 .exchange()
-                .expectStatus().isForbidden();
+                .expectStatus().isForbidden()
+                .expectBody()
+                .jsonPath("$.errorCode").isEqualTo("AUTH_007");
     }
 
     private static String issueSignedJwt(String userId, String role) throws Exception {

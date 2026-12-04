@@ -1,19 +1,20 @@
 package com.bidvault.identity.service;
 
-import com.bidvault.common.web.UserRole;
-import com.bidvault.identity.domain.UserEntity;
-import com.bidvault.identity.domain.UserRepository;
-import com.bidvault.identity.domain.UserStatus;
-import com.bidvault.identity.web.AuthDtos.AuthTokenResponse;
-import com.bidvault.identity.web.AuthDtos.LoginRequest;
-import com.bidvault.identity.web.AuthDtos.RegisterRequest;
-import com.bidvault.identity.web.AuthDtos.UpdateUserStatusRequest;
+import com.bidvault.common.web.exception.BidVaultException;
+import com.bidvault.common.web.model.UserRole;
+import com.bidvault.identity.exception.IdentityErrorCode;
+import com.bidvault.identity.model.dto.AuthTokenResponse;
+import com.bidvault.identity.model.dto.LoginRequest;
+import com.bidvault.identity.model.dto.RegisterRequest;
+import com.bidvault.identity.model.dto.UpdateUserStatusRequest;
+import com.bidvault.identity.model.entity.UserEntity;
+import com.bidvault.identity.model.entity.UserStatus;
+import com.bidvault.identity.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -50,8 +51,8 @@ class AuthServiceTest {
         RegisterRequest req = new RegisterRequest("admin@bidvault.io", "Secret123!", "Admin", UserRole.ADMIN);
 
         assertThatThrownBy(() -> authService.register(req))
-                .isInstanceOf(IdentityException.class)
-                .satisfies(ex -> assertThat(((IdentityException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+                .isInstanceOf(BidVaultException.class)
+                .satisfies(ex -> assertThat(((BidVaultException) ex).getErrorDescriptor()).isEqualTo(IdentityErrorCode.ADMIN_REGISTRATION_FORBIDDEN));
     }
 
     @Test
@@ -61,8 +62,8 @@ class AuthServiceTest {
         RegisterRequest req = new RegisterRequest("Alice@bidvault.io", "Secret123!", "Alice", UserRole.BIDDER);
 
         assertThatThrownBy(() -> authService.register(req))
-                .isInstanceOf(IdentityException.class)
-                .satisfies(ex -> assertThat(((IdentityException) ex).getStatus()).isEqualTo(HttpStatus.CONFLICT));
+                .isInstanceOf(BidVaultException.class)
+                .satisfies(ex -> assertThat(((BidVaultException) ex).getErrorDescriptor()).isEqualTo(IdentityErrorCode.EMAIL_ALREADY_EXISTS));
     }
 
     @Test
@@ -78,8 +79,8 @@ class AuthServiceTest {
         when(userRepository.findByEmailIgnoreCase("shill@bidvault.io")).thenReturn(Optional.of(locked));
 
         assertThatThrownBy(() -> authService.login(new LoginRequest("shill@bidvault.io", "Secret123!"), "fp-1"))
-                .isInstanceOf(IdentityException.class)
-                .satisfies(ex -> assertThat(((IdentityException) ex).getStatus()).isEqualTo(HttpStatus.FORBIDDEN));
+                .isInstanceOf(BidVaultException.class)
+                .satisfies(ex -> assertThat(((BidVaultException) ex).getErrorDescriptor()).isEqualTo(IdentityErrorCode.ACCOUNT_LOCKED));
     }
 
     @Test

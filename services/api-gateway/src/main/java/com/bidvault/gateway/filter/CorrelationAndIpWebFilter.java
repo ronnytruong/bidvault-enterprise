@@ -1,6 +1,6 @@
 package com.bidvault.gateway.filter;
 
-import com.bidvault.common.web.HeaderConstants;
+import com.bidvault.common.web.constant.HeaderConstants;
 import org.springframework.core.Ordered;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;

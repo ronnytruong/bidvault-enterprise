@@ -1,8 +1,8 @@
 package com.bidvault.identity.service;
 
-import com.bidvault.identity.domain.RsaSigningKeyEntity;
-import com.bidvault.identity.domain.RsaSigningKeyRepository;
-import com.bidvault.identity.domain.UserEntity;
+import com.bidvault.identity.model.entity.RsaSigningKeyEntity;
+import com.bidvault.identity.model.entity.UserEntity;
+import com.bidvault.identity.repository.RsaSigningKeyRepository;
 import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;

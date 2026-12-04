@@ -1,16 +1,14 @@
 package com.bidvault.gateway.filter;
 
-import com.bidvault.common.web.HeaderConstants;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import org.springframework.http.HttpStatus;
+import com.bidvault.common.web.constant.HeaderConstants;
+import com.bidvault.common.web.exception.BidVaultException;
+import com.bidvault.common.web.exception.CommonErrorCode;
+import org.junit.jupiter.api.Test;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
-import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -18,11 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class DeviceFingerprintWebFilterTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper()
-            .registerModule(new JavaTimeModule())
-            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-
-    private final DeviceFingerprintWebFilter filter = new DeviceFingerprintWebFilter(objectMapper);
+    private final DeviceFingerprintWebFilter filter = new DeviceFingerprintWebFilter();
 
     @Test
     void rejectsPostBidWithoutDeviceFingerprint() {
@@ -35,10 +29,12 @@ class DeviceFingerprintWebFilterTest {
             return Mono.empty();
         };
 
-        StepVerifier.create(filter.filter(exchange, chain)).verifyComplete();
+        StepVerifier.create(filter.filter(exchange, chain))
+                .expectErrorMatches(ex -> ex instanceof BidVaultException bve
+                        && bve.getErrorDescriptor() == CommonErrorCode.MISSING_DEVICE_FINGERPRINT)
+                .verify();
 
         assertThat(called).isFalse();
-        assertThat(exchange.getResponse().getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     @Test

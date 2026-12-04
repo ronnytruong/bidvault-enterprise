@@ -1,8 +1,9 @@
 package com.bidvault.identity.service;
 
+import com.bidvault.common.web.exception.BidVaultException;
+import com.bidvault.identity.exception.IdentityErrorCode;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -51,22 +52,20 @@ public class RefreshTokenService {
         String key = PREFIX_TOKEN + tokenHash;
         String stored = redisTemplate.opsForValue().get(key);
         if (stored == null) {
-            throw new IdentityException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN", "Refresh token is invalid or expired");
+            throw new BidVaultException(IdentityErrorCode.INVALID_REFRESH_TOKEN);
         }
 
         TokenRecord record = parseRecord(stored);
         if ("USED".equals(record.status())) {
-            // Token reuse indicates theft or replay; revoke entire token family immediately.
             revokeFamily(record.familyId());
-            throw new IdentityException(HttpStatus.UNAUTHORIZED, "REFRESH_TOKEN_REUSED", "Refresh token reuse detected; session revoked");
+            throw new BidVaultException(IdentityErrorCode.REFRESH_TOKEN_REUSED);
         }
 
         if (!record.deviceFingerprint().equals(deviceFingerprint)) {
             revokeFamily(record.familyId());
-            throw new IdentityException(HttpStatus.UNAUTHORIZED, "DEVICE_MISMATCH", "Device fingerprint mismatch");
+            throw new BidVaultException(IdentityErrorCode.DEVICE_MISMATCH);
         }
 
-        // Mark current token USED while retaining it until TTL so subsequent replay triggers family revocation.
         redisTemplate.opsForValue().set(key, encodeRecord("USED", record.userId(), record.familyId(), record.deviceFingerprint()), refreshTokenTtl);
         String newToken = createAndStoreToken(record.userId(), record.familyId(), deviceFingerprint);
         return new RotationResult(record.userId(), newToken);

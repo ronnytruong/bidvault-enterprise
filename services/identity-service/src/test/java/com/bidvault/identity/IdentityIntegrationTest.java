@@ -1,17 +1,17 @@
 package com.bidvault.identity;
 
-import com.bidvault.common.web.HeaderConstants;
-import com.bidvault.common.web.UserRole;
-import com.bidvault.identity.domain.UserEntity;
-import com.bidvault.identity.domain.UserRepository;
-import com.bidvault.identity.domain.UserStatus;
+import com.bidvault.common.web.constant.HeaderConstants;
+import com.bidvault.common.web.model.UserRole;
+import com.bidvault.identity.model.dto.AuthTokenResponse;
+import com.bidvault.identity.model.dto.LoginRequest;
+import com.bidvault.identity.model.dto.RefreshRequest;
+import com.bidvault.identity.model.dto.RegisterRequest;
+import com.bidvault.identity.model.dto.UpdateUserStatusRequest;
+import com.bidvault.identity.model.dto.UserProfileResponse;
+import com.bidvault.identity.model.entity.UserEntity;
+import com.bidvault.identity.model.entity.UserStatus;
+import com.bidvault.identity.repository.UserRepository;
 import com.bidvault.identity.service.JwtKeyService;
-import com.bidvault.identity.web.AuthDtos.AuthTokenResponse;
-import com.bidvault.identity.web.AuthDtos.LoginRequest;
-import com.bidvault.identity.web.AuthDtos.RefreshRequest;
-import com.bidvault.identity.web.AuthDtos.RegisterRequest;
-import com.bidvault.identity.web.AuthDtos.UpdateUserStatusRequest;
-import com.bidvault.identity.web.AuthDtos.UserProfileResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -70,7 +70,6 @@ class IdentityIntegrationTest {
         HttpHeaders fpHeaders = new HttpHeaders();
         fpHeaders.set(HeaderConstants.DEVICE_FINGERPRINT, "device-fp-abc");
 
-        // 1. Missing fingerprint -> 400
         ResponseEntity<String> missingFp = restTemplate.postForEntity(
                 "/api/v1/auth/register",
                 new RegisterRequest("nofp@bidvault.io", "Password123!", "No FP", UserRole.BIDDER),
@@ -78,7 +77,6 @@ class IdentityIntegrationTest {
         );
         assertThat(missingFp.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
 
-        // 2. Register bidder -> 201
         ResponseEntity<UserProfileResponse> reg = restTemplate.postForEntity(
                 "/api/v1/auth/register",
                 new HttpEntity<>(new RegisterRequest("alice@bidvault.io", "Password123!", "Alice", UserRole.BIDDER), fpHeaders),
@@ -87,7 +85,6 @@ class IdentityIntegrationTest {
         assertThat(reg.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(reg.getBody()).isNotNull();
 
-        // 3. Login -> 200 + JWT + Refresh Token
         ResponseEntity<AuthTokenResponse> login = restTemplate.postForEntity(
                 "/api/v1/auth/login",
                 new HttpEntity<>(new LoginRequest("alice@bidvault.io", "Password123!"), fpHeaders),
@@ -97,12 +94,10 @@ class IdentityIntegrationTest {
         AuthTokenResponse tokens = login.getBody();
         assertThat(tokens).isNotNull();
 
-        // 4. JWKS exposed
         @SuppressWarnings("unchecked")
         Map<String, Object> jwks = restTemplate.getForObject("/.well-known/jwks.json", Map.class);
         assertThat(jwks).containsKey("keys");
 
-        // 5. /me with Bearer JWT
         HttpHeaders authHeaders = new HttpHeaders();
         authHeaders.setBearerAuth(tokens.accessToken());
         ResponseEntity<UserProfileResponse> me = restTemplate.exchange(
@@ -110,7 +105,6 @@ class IdentityIntegrationTest {
         assertThat(me.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(me.getBody().email()).isEqualTo("alice@bidvault.io");
 
-        // 6. Refresh token rotation
         ResponseEntity<AuthTokenResponse> refreshed = restTemplate.postForEntity(
                 "/api/v1/auth/refresh",
                 new HttpEntity<>(new RefreshRequest(tokens.refreshToken()), fpHeaders),
@@ -119,7 +113,6 @@ class IdentityIntegrationTest {
         assertThat(refreshed.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(refreshed.getBody().refreshToken()).isNotEqualTo(tokens.refreshToken());
 
-        // 7. Reusing old refresh token -> 401
         ResponseEntity<String> reuse = restTemplate.postForEntity(
                 "/api/v1/auth/refresh",
                 new HttpEntity<>(new RefreshRequest(tokens.refreshToken()), fpHeaders),
@@ -127,7 +120,6 @@ class IdentityIntegrationTest {
         );
         assertThat(reuse.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
 
-        // 8. Admin bans user -> login rejected 403
         UserEntity admin = new UserEntity();
         admin.setEmail("admin-test@bidvault.io");
         admin.setPasswordHash(passwordEncoder.encode("Admin123!"));

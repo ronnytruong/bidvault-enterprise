@@ -1,16 +1,17 @@
 package com.bidvault.identity.service;
 
-import com.bidvault.common.web.UserRole;
-import com.bidvault.identity.domain.UserEntity;
-import com.bidvault.identity.domain.UserRepository;
-import com.bidvault.identity.domain.UserStatus;
-import com.bidvault.identity.web.AuthDtos.AuthTokenResponse;
-import com.bidvault.identity.web.AuthDtos.LoginRequest;
-import com.bidvault.identity.web.AuthDtos.RefreshRequest;
-import com.bidvault.identity.web.AuthDtos.RegisterRequest;
-import com.bidvault.identity.web.AuthDtos.UpdateUserStatusRequest;
-import com.bidvault.identity.web.AuthDtos.UserProfileResponse;
-import org.springframework.http.HttpStatus;
+import com.bidvault.common.web.exception.BidVaultException;
+import com.bidvault.common.web.model.UserRole;
+import com.bidvault.identity.exception.IdentityErrorCode;
+import com.bidvault.identity.model.dto.AuthTokenResponse;
+import com.bidvault.identity.model.dto.LoginRequest;
+import com.bidvault.identity.model.dto.RefreshRequest;
+import com.bidvault.identity.model.dto.RegisterRequest;
+import com.bidvault.identity.model.dto.UpdateUserStatusRequest;
+import com.bidvault.identity.model.dto.UserProfileResponse;
+import com.bidvault.identity.model.entity.UserEntity;
+import com.bidvault.identity.model.entity.UserStatus;
+import com.bidvault.identity.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,11 +42,11 @@ public class AuthService {
     @Transactional
     public UserProfileResponse register(RegisterRequest request) {
         if (request.role() == UserRole.ADMIN) {
-            throw new IdentityException(HttpStatus.FORBIDDEN, "ADMIN_REGISTRATION_FORBIDDEN", "Cannot self-register ADMIN role");
+            throw new BidVaultException(IdentityErrorCode.ADMIN_REGISTRATION_FORBIDDEN);
         }
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            throw new IdentityException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "Email is already registered");
+            throw new BidVaultException(IdentityErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
         UserEntity user = new UserEntity();
@@ -62,10 +63,10 @@ public class AuthService {
     public AuthTokenResponse login(LoginRequest request, String deviceFingerprint) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         UserEntity user = userRepository.findByEmailIgnoreCase(normalizedEmail)
-                .orElseThrow(() -> new IdentityException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password"));
+                .orElseThrow(() -> new BidVaultException(IdentityErrorCode.INVALID_CREDENTIALS));
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
-            throw new IdentityException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password");
+            throw new BidVaultException(IdentityErrorCode.INVALID_CREDENTIALS);
         }
         ensureActive(user);
 
@@ -78,11 +79,11 @@ public class AuthService {
     public AuthTokenResponse refresh(RefreshRequest request, String deviceFingerprint) {
         RefreshTokenService.RotationResult rotated = refreshTokenService.rotateRefreshToken(request.refreshToken(), deviceFingerprint);
         UserEntity user = userRepository.findById(rotated.userId())
-                .orElseThrow(() -> new IdentityException(HttpStatus.UNAUTHORIZED, "USER_NOT_FOUND", "Account no longer exists"));
+                .orElseThrow(() -> new BidVaultException(IdentityErrorCode.USER_NOT_FOUND));
 
         if (user.getStatus() != UserStatus.ACTIVE) {
             refreshTokenService.revokeAllUserSessions(user.getId(), true);
-            throw new IdentityException(HttpStatus.FORBIDDEN, "ACCOUNT_" + user.getStatus().name(), "Account is not active");
+            throw new BidVaultException(statusErrorCode(user.getStatus()));
         }
 
         String accessToken = jwtKeyService.signAccessToken(user);
@@ -96,14 +97,14 @@ public class AuthService {
     @Transactional(readOnly = true)
     public UserProfileResponse getProfile(UUID userId) {
         UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new IdentityException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found"));
+                .orElseThrow(() -> new BidVaultException(IdentityErrorCode.USER_NOT_FOUND));
         return toProfile(user);
     }
 
     @Transactional
     public UserProfileResponse updateUserStatus(UUID userId, UpdateUserStatusRequest request) {
         UserEntity user = userRepository.findById(userId)
-                .orElseThrow(() -> new IdentityException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found"));
+                .orElseThrow(() -> new BidVaultException(IdentityErrorCode.USER_NOT_FOUND));
 
         user.setStatus(request.status());
         user.setLockReason(request.status() == UserStatus.ACTIVE ? null : request.reason());
@@ -119,9 +120,12 @@ public class AuthService {
 
     private static void ensureActive(UserEntity user) {
         if (user.getStatus() != UserStatus.ACTIVE) {
-            throw new IdentityException(HttpStatus.FORBIDDEN, "ACCOUNT_" + user.getStatus().name(),
-                    "Account is " + user.getStatus().name().toLowerCase(Locale.ROOT));
+            throw new BidVaultException(statusErrorCode(user.getStatus()));
         }
+    }
+
+    private static IdentityErrorCode statusErrorCode(UserStatus status) {
+        return status == UserStatus.BANNED ? IdentityErrorCode.ACCOUNT_BANNED : IdentityErrorCode.ACCOUNT_LOCKED;
     }
 
     private static UserProfileResponse toProfile(UserEntity user) {
