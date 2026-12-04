@@ -1,0 +1,21 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: auction-service
+  threads:
+    virtual:
+      enabled: true
+
+grpc:
+  client:
+    wallet-service:
+      address: static://${WALLET_GRPC_HOST:localhost}:${WALLET_GRPC_PORT:9092}
+      negotiationType: plaintext
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

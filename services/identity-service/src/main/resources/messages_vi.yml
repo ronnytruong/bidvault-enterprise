@@ -1,0 +1,11 @@
+error:
+  auth:
+    admin_registration_forbidden: "Không thể tự đăng ký vai trò ADMIN"
+    email_exists: "Email đã được đăng ký"
+    invalid_credentials: "Email hoặc mật khẩu không chính xác"
+    account_locked: "Tài khoản đang bị khóa"
+    account_banned: "Tài khoản đã bị cấm vĩnh viễn"
+    invalid_refresh_token: "Refresh token không hợp lệ hoặc đã hết hạn"
+    refresh_token_reused: "Phát hiện tái sử dụng refresh token; phiên đăng nhập đã bị thu hồi"
+    device_mismatch: "Dấu vân tay thiết bị không khớp"
+    user_not_found: "Không tìm thấy người dùng"

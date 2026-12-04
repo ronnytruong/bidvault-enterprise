@@ -1,0 +1,10 @@
+error:
+  sys:
+    validation: "Dữ liệu không hợp lệ: {0}"
+    internal: "Lỗi hệ thống nội bộ"
+    unauthorized: "Yêu cầu đăng nhập"
+    forbidden: "Không có quyền truy cập"
+    rate_limit: "Quá nhiều yêu cầu, vui lòng thử lại sau"
+  auth:
+    missing_fingerprint: "Thiếu hoặc sai định dạng header X-Device-Fingerprint (1-128 ký tự)"
+    account_blocked: "Tài khoản đã bị thu hồi quyền truy cập"
