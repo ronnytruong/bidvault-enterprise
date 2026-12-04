@@ -1,0 +1,77 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  threads:
+    virtual:
+      enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}/.well-known/jwks.json
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: identity-auth
+              uri: ${bidvault.routes.identity-uri:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/**,/.well-known/jwks.json
+            - id: identity-admin
+              uri: ${bidvault.routes.identity-uri:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/admin/users/**
+            - id: wallet-service
+              uri: ${bidvault.routes.wallet-uri:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/wallets/**
+            - id: auction-bids-ratelimited
+              uri: ${bidvault.routes.auction-uri:http://localhost:8083}
+              order: 1
+              predicates:
+                - Path=/api/v1/auctions/*/bids
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@bidRateLimitKeyResolver}"
+            - id: auction-general
+              uri: ${bidvault.routes.auction-uri:http://localhost:8083}
+              order: 2
+              predicates:
+                - Path=/api/v1/auctions/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 60
+                    redis-rate-limiter.burstCapacity: 120
+                    redis-rate-limiter.requestedTokens: 1
+                    key-resolver: "#{@readRateLimitKeyResolver}"
+            - id: ai-fraud-service
+              uri: ${bidvault.routes.ai-fraud-uri:http://localhost:8085}
+              predicates:
+                - Path=/api/v1/ai/**,/api/v1/admin/fraud/**,/api/v1/admin/dlq/**
+
+bidvault:
+  routes:
+    identity-uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+    wallet-uri: ${WALLET_SERVICE_URL:http://localhost:8082}
+    auction-uri: ${AUCTION_SERVICE_URL:http://localhost:8083}
+    ai-fraud-uri: ${AI_FRAUD_SERVICE_URL:http://localhost:8085}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

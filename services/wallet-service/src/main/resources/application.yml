@@ -1,0 +1,19 @@
+server:
+  port: 8082
+
+grpc:
+  server:
+    port: 9092
+
+spring:
+  application:
+    name: wallet-service
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

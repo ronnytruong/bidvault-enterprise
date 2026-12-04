@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package com.bidvault.proto.wallet.v1;
+
+option java_multiple_files = true;
+option java_package = "com.bidvault.proto.wallet.v1";
+option java_outer_classname = "WalletServiceProto";
+
+// Internal synchronous escrow operations called by auction-service during Bid Saga.
+// Monetary amounts are represented as decimal strings matching NUMERIC(19, 4).
+service WalletGrpcService {
+  // Upfront Full-Max Delta Hold: locks up to target_max_amount for user on auction (locks only delta if already holding).
+  rpc HoldFunds (HoldFundsRequest) returns (HoldFundsResponse);
+
+  // Read-only balance check used when an incoming proxy bid loses immediately (maxB <= maxA) to block zero-balance shills.
+  rpc VerifyAvailableFunds (VerifyAvailableFundsRequest) returns (VerifyAvailableFundsResponse);
+
+  // Synchronous compensation / cancellation of an active hold when a downstream step fails or times out.
+  rpc CancelHold (CancelHoldRequest) returns (CancelHoldResponse);
+}
+
+enum HoldStatus {
+  HOLD_STATUS_UNSPECIFIED = 0;
+  HOLD_SUCCESS = 1;
+  INSUFFICIENT_FUNDS = 2;
+  WALLET_NOT_FOUND = 3;
+  INVALID_REQUEST = 4;
+}
+
+enum CancelHoldStatus {
+  CANCEL_HOLD_STATUS_UNSPECIFIED = 0;
+  CANCELLED = 1;
+  NOT_FOUND = 2;
+  ALREADY_RELEASED = 3;
+}
+
+message HoldFundsRequest {
+  string user_id = 1;
+  string auction_id = 2;
+  string target_max_amount = 3;
+  string idempotency_key = 4;
+  string correlation_id = 5;
+}
+
+message HoldFundsResponse {
+  HoldStatus status = 1;
+  string held_amount = 2;
+  string delta_locked = 3;
+  string available_balance = 4;
+  string frozen_balance = 5;
+  string error_message = 6;
+}
+
+message VerifyAvailableFundsRequest {
+  string user_id = 1;
+  string required_amount = 2;
+  string correlation_id = 3;
+}
+
+message VerifyAvailableFundsResponse {
+  bool sufficient = 1;
+  string available_balance = 2;
+  string reason = 3;
+}
+
+message CancelHoldRequest {
+  string user_id = 1;
+  string auction_id = 2;
+  string idempotency_key = 3;
+  string reason = 4;
+  string correlation_id = 5;
+}
+
+message CancelHoldResponse {
+  CancelHoldStatus status = 1;
+  string released_amount = 2;
+}
