@@ -1,0 +1,31 @@
+# Build outputs
+target/
+**/target/
+*.jar
+*.war
+*.ear
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Node / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+
+# Logs & Scratch
+*.log
+.superpowers/
+graphify-out/
