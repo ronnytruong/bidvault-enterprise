@@ -4,12 +4,12 @@ import com.bidvault.common.web.constant.HeaderConstants;
 import com.bidvault.common.web.exception.BidVaultException;
 import com.bidvault.common.web.exception.CommonErrorCode;
 import com.bidvault.common.web.i18n.ErrorMessageResolver;
+import com.bidvault.common.web.i18n.YamlMessageSource;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
@@ -24,11 +24,8 @@ class GatewayExceptionHandlerTest {
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     @Test
-    void rendersLocalizedVietnameseAndEnglishApiErrorPayloads() throws Exception {
-        ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
-        ms.setBasename("common-messages");
-        ms.setDefaultEncoding("UTF-8");
-
+    void rendersLocalizedVietnameseAndEnglishApiErrorPayloadsFromYaml() throws Exception {
+        YamlMessageSource ms = new YamlMessageSource("common-messages");
         GatewayExceptionHandler handler = new GatewayExceptionHandler(new ErrorMessageResolver(ms), objectMapper);
 
         MockServerWebExchange viExchange = MockServerWebExchange.from(

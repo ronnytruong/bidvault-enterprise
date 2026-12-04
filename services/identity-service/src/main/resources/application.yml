@@ -4,9 +4,6 @@ server:
 spring:
   application:
     name: identity-service
-  messages:
-    basename: messages,common-messages
-    encoding: UTF-8
   threads:
     virtual:
       enabled: true

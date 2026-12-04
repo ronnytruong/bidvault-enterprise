@@ -1,0 +1,11 @@
+error:
+  auth:
+    admin_registration_forbidden: "Cannot self-register ADMIN role"
+    email_exists: "Email is already registered"
+    invalid_credentials: "Invalid email or password"
+    account_locked: "Account is locked"
+    account_banned: "Account is banned"
+    invalid_refresh_token: "Refresh token is invalid or expired"
+    refresh_token_reused: "Refresh token reuse detected; session revoked"
+    device_mismatch: "Device fingerprint mismatch"
+    user_not_found: "User not found"

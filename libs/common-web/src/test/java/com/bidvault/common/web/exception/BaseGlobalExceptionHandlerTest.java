@@ -2,11 +2,11 @@ package com.bidvault.common.web.exception;
 
 import com.bidvault.common.web.constant.HeaderConstants;
 import com.bidvault.common.web.i18n.ErrorMessageResolver;
+import com.bidvault.common.web.i18n.YamlMessageSource;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -49,10 +49,7 @@ class BaseGlobalExceptionHandlerTest {
 
     @BeforeEach
     void setUp() {
-        ResourceBundleMessageSource ms = new ResourceBundleMessageSource();
-        ms.setBasename("common-messages");
-        ms.setDefaultEncoding("UTF-8");
-
+        YamlMessageSource ms = new YamlMessageSource("common-messages");
         mockMvc = MockMvcBuilders.standaloneSetup(new DummyController())
                 .setControllerAdvice(new TestAdvice(new ErrorMessageResolver(ms)))
                 .build();
