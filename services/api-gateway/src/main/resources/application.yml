@@ -50,7 +50,7 @@ spring:
               uri: ${bidvault.routes.auction-uri:http://localhost:8083}
               order: 2
               predicates:
-                - Path=/api/v1/auctions/**
+                - Path=/api/v1/auctions/**,/api/v1/admin/auctions/**
               filters:
                 - name: RequestRateLimiter
                   args:

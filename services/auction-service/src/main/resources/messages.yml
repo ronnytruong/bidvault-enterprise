@@ -1,0 +1,15 @@
+error:
+  auction:
+    not_found: "Auction not found"
+    not_seller: "Only the auction seller can perform this action"
+    invalid_state: "Auction state does not allow this operation"
+    seller_cannot_bid: "Seller cannot bid on their own auction"
+    bid_too_low: "Bid amount is below minimum required bid"
+    max_bid_not_higher: "New maximum bid must be greater than current proxy maximum"
+    insufficient_funds: "Insufficient available wallet balance for this bid"
+    lock_contention: "Auction is experiencing high traffic, please retry"
+    wallet_unavailable: "Wallet service is temporarily unavailable, please retry"
+    optimistic_conflict: "Auction state changed concurrently, please retry"
+    invalid_schedule: "Auction schedule start and end times are invalid"
+    expired: "Auction has already ended"
+    invalid_bid_amount: "Bid amount must be greater than zero with at most 4 decimal places"

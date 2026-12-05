@@ -1,0 +1,15 @@
+error:
+  auction:
+    not_found: "Không tìm thấy phiên đấu giá"
+    not_seller: "Chỉ người bán tạo phiên mới có quyền thực hiện thao tác này"
+    invalid_state: "Trạng thái phiên đấu giá không cho phép thao tác này"
+    seller_cannot_bid: "Người bán không được phép đặt giá trên phiên của chính mình"
+    bid_too_low: "Giá đặt thấp hơn mức tối thiểu yêu cầu"
+    max_bid_not_higher: "Giá trần mới phải lớn hơn mức giá trần tự động hiện tại"
+    insufficient_funds: "Số dư khả dụng trong ví không đủ để đặt giá này"
+    lock_contention: "Phiên đấu giá đang có lượng truy cập cao, vui lòng thử lại"
+    wallet_unavailable: "Dịch vụ ví tạm thời gián đoạn, vui lòng thử lại"
+    optimistic_conflict: "Dữ liệu phiên đấu giá vừa thay đổi đồng thời, vui lòng thử lại"
+    invalid_schedule: "Thời gian bắt đầu và kết thúc phiên đấu giá không hợp lệ"
+    expired: "Phiên đấu giá đã kết thúc"
+    invalid_bid_amount: "Số tiền đặt giá phải lớn hơn 0 và tối đa 4 chữ số thập phân"

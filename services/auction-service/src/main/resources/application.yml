@@ -7,12 +7,40 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/auction_db
+    username: ${AUCTION_DB_USER:auction_user}
+    password: ${AUCTION_DB_PASS:auction_dev_pass}
+    hikari:
+      maximum-pool-size: 25
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
 
 grpc:
   client:
     wallet-service:
       address: static://${WALLET_GRPC_HOST:localhost}:${WALLET_GRPC_PORT:9092}
       negotiationType: plaintext
+
+bidvault:
+  auction:
+    lock-wait-ms: 400
+    lock-lease-ms: 5000
+    wallet-timeout-ms: 500
+    anti-snipe-threshold-seconds: 15
+    anti-snipe-extend-seconds: 30
+    default-max-anti-snipe-count: 10
+    idempotency-ttl-hours: 24
+    close-scheduler-enabled: true
+    close-batch-size: 50
 
 management:
   endpoints:
