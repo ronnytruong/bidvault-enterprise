@@ -1,0 +1,10 @@
+error:
+  wallet:
+    invalid_amount: "Số tiền phải lớn hơn 0 và tối đa 4 chữ số thập phân"
+    insufficient_funds: "Số dư khả dụng trong ví không đủ"
+    not_found: "Không tìm thấy ví"
+    hold_not_found: "Không tìm thấy khoản ký quỹ đang hoạt động cho phiên đấu giá"
+    hold_already_captured: "Khoản ký quỹ đã được chốt thanh toán"
+    invalid_target_hold: "Mức khóa mới không thể nhỏ hơn số tiền đang khóa hiện tại"
+    insufficient_escrow: "Số dư ví trung gian sàn không đủ để giải ngân"
+    reconciliation_failed: "Vi phạm bất biến đối soát tài chính"

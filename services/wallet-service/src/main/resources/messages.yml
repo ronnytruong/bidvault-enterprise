@@ -1,0 +1,10 @@
+error:
+  wallet:
+    invalid_amount: "Amount must be greater than zero with at most 4 decimal places"
+    insufficient_funds: "Insufficient available wallet balance"
+    not_found: "Wallet not found"
+    hold_not_found: "Active escrow hold not found for auction"
+    hold_already_captured: "Escrow hold has already been captured"
+    invalid_target_hold: "Target hold amount cannot be lower than current held amount"
+    insufficient_escrow: "Insufficient platform escrow balance for payout"
+    reconciliation_failed: "Financial reconciliation invariants violated"

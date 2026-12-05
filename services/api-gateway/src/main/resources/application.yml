@@ -32,7 +32,7 @@ spring:
             - id: wallet-service
               uri: ${bidvault.routes.wallet-uri:http://localhost:8082}
               predicates:
-                - Path=/api/v1/wallets/**
+                - Path=/api/v1/wallets/**,/api/v1/admin/wallets/**
             - id: auction-bids-ratelimited
               uri: ${bidvault.routes.auction-uri:http://localhost:8083}
               order: 1
