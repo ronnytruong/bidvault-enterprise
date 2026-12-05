@@ -124,9 +124,20 @@ public class AuctionLifecycleService {
     }
 
     public AuctionDetailResponse freezeAuction(UUID auctionId, String reason, Instant now) {
+        return freezeInternal(auctionId, reason, now, false);
+    }
+
+    public AuctionDetailResponse freezeIfActive(UUID auctionId, String reason, Instant now) {
+        return freezeInternal(auctionId, reason, now, true);
+    }
+
+    private AuctionDetailResponse freezeInternal(UUID auctionId, String reason, Instant now, boolean ignoreIfNotActive) {
         return lockSupport.withAuctionLock(auctionId, () -> {
             AuctionEntity saved = transactionOperations.execute(status -> {
                 AuctionEntity auction = requireAuction(auctionId);
+                if (ignoreIfNotActive && auction.getStatus() != AuctionStatus.ACTIVE) {
+                    return null;
+                }
                 transition(auction, AuctionStatus.FROZEN);
                 long remainingMs = Math.max(0L, Duration.between(now, auction.getEndTime()).toMillis());
                 auction.setRemainingDurationMs(remainingMs);
@@ -141,6 +152,9 @@ public class AuctionLifecycleService {
                 emitOutbox("auction.events", persisted.getId().toString(), "AUCTION_FROZEN", payload);
                 return persisted;
             });
+            if (saved == null) {
+                return null;
+            }
             redisCacheService.syncAuctionState(saved);
             return auctionMapper.toDetailResponse(saved);
         });

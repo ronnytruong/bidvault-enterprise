@@ -34,6 +34,7 @@ public class GatewaySecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchanges -> exchanges
                         .pathMatchers(HttpMethod.GET, "/.well-known/jwks.json", "/api/v1/time", "/actuator/health").permitAll()
+                        .pathMatchers("/ws/**").permitAll()
                         .pathMatchers(HttpMethod.POST,
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",

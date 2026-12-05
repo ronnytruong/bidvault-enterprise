@@ -7,6 +7,33 @@ spring:
   threads:
     virtual:
       enabled: true
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/ai_fraud_db
+    username: ${AI_FRAUD_DB_USER:ai_fraud_user}
+    password: ${AI_FRAUD_DB_PASS:ai_fraud_dev_pass}
+    hikari:
+      maximum-pool-size: 15
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    consumer:
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+bidvault:
+  search:
+    mode: ${SEARCH_MODE:elasticsearch}
+    elasticsearch-uri: ${ES_URI:http://localhost:9200}
+    index-name: auctions
 
 management:
   endpoints:

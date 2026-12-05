@@ -33,6 +33,11 @@ spring:
               uri: ${bidvault.routes.wallet-uri:http://localhost:8082}
               predicates:
                 - Path=/api/v1/wallets/**,/api/v1/admin/wallets/**
+            - id: auction-search
+              uri: ${bidvault.routes.ai-fraud-uri:http://localhost:8085}
+              order: 0
+              predicates:
+                - Path=/api/v1/auctions/search
             - id: auction-bids-ratelimited
               uri: ${bidvault.routes.auction-uri:http://localhost:8083}
               order: 1
@@ -58,6 +63,10 @@ spring:
                     redis-rate-limiter.burstCapacity: 120
                     redis-rate-limiter.requestedTokens: 1
                     key-resolver: "#{@readRateLimitKeyResolver}"
+            - id: realtime-ws
+              uri: ${bidvault.routes.realtime-uri:http://localhost:8084}
+              predicates:
+                - Path=/ws/**
             - id: ai-fraud-service
               uri: ${bidvault.routes.ai-fraud-uri:http://localhost:8085}
               predicates:
@@ -68,6 +77,7 @@ bidvault:
     identity-uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
     wallet-uri: ${WALLET_SERVICE_URL:http://localhost:8082}
     auction-uri: ${AUCTION_SERVICE_URL:http://localhost:8083}
+    realtime-uri: ${REALTIME_GATEWAY_URL:http://localhost:8084}
     ai-fraud-uri: ${AI_FRAUD_SERVICE_URL:http://localhost:8085}
 
 management:

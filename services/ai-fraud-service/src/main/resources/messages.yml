@@ -1,0 +1,6 @@
+error:
+  ai:
+    dlq_not_found: "Dead-letter message not found"
+    dlq_already_resolved: "Dead-letter message has already been resolved"
+    search_unavailable: "Auction search index is temporarily unavailable"
+    forbidden_admin_only: "Administrator role is required"

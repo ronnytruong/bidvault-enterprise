@@ -1,0 +1,6 @@
+error:
+  ai:
+    dlq_not_found: "Không tìm thấy bản tin lỗi trong hàng đợi DLQ"
+    dlq_already_resolved: "Bản tin DLQ này đã được xử lý trước đó"
+    search_unavailable: "Hệ thống tìm kiếm phiên đấu giá tạm thời gián đoạn"
+    forbidden_admin_only: "Yêu cầu quyền Quản trị viên (ADMIN)"
